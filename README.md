@@ -37,9 +37,9 @@ phone's guest list" until it reconnects, and two offline phones could each admit
 ## Run locally
 ```bash
 npm install
-cp .dev.vars.example .dev.vars
-npm run db:migrate:local
+npm run setup:local    # creates .dev.vars and the local database
 npm run dev            # http://localhost:5173 → "Local dev login" on /login
+npm run seed           # (second terminal) demo event, passes, check-ins + links to open
 ```
 End-to-end test (creates an event, buys, confirms, scans via a fake webcam, re-scans, offline sync):
 ```bash
