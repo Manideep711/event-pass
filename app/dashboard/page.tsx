@@ -17,7 +17,7 @@ export default async function Dashboard() {
       .all<any>()
   ).results;
   return (
-    <main className="mx-auto max-w-md px-5 pb-16">
+    <main className="mx-auto max-w-md md:max-w-3xl lg:max-w-6xl px-5 lg:px-8 pb-16">
       <header className="flex items-center justify-between pt-5 pb-3">
         <Brand small />
         <a className="text-sm text-muted" href="/api/auth/logout">Log out</a>
@@ -26,8 +26,8 @@ export default async function Dashboard() {
         Namaste{user.name ? `, ${user.name.split(" ")[0]}` : ""}
       </h1>
       <p className="text-muted">Your events</p>
-      <a href="/dashboard/new" className="btn btn-primary w-full mt-5">+ New event</a>
-      <div className="grid gap-3 mt-5">
+      <a href="/dashboard/new" className="btn btn-primary w-full md:w-auto mt-5">+ New event</a>
+      <div className="grid gap-3 md:gap-5 mt-5 md:grid-cols-2 lg:grid-cols-3">
         {events.length === 0 && (
           <div className="card p-6 text-center text-muted">No events yet. Your first one takes about two minutes.</div>
         )}

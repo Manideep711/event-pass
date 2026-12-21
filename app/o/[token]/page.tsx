@@ -15,8 +15,8 @@ export const metadata = { robots: { index: false } };
 /** Sharp event photo on top, ivory sheet sliding over it — used for every not-yet-paid state. */
 function SheetLayout({ event, code, children }: { event: EventRow; code: string; children: React.ReactNode }) {
   return (
-    <main className="relative mx-auto max-w-md min-h-dvh flex flex-col">
-      <div className="relative h-[34dvh] min-h-[230px] shrink-0 overflow-hidden">
+    <main className="relative mx-auto max-w-md min-h-dvh flex flex-col lg:max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:px-8 lg:py-8 lg:items-start">
+      <div className="relative h-[34dvh] min-h-[230px] shrink-0 overflow-hidden lg:sticky lg:top-8 lg:h-[calc(100dvh-4rem)] lg:rounded-[28px] lg:shadow-2xl">
         {event.poster_id ? (
           <img src={`/api/posters/${event.poster_id}`} alt="" className="absolute inset-0 w-full h-full object-cover" />
         ) : (
@@ -27,13 +27,13 @@ function SheetLayout({ event, code, children }: { event: EventRow; code: string;
           <span className="px-3 h-10 rounded-full grid place-items-center bg-black/45 backdrop-blur-md border border-white/15"><Brand small /></span>
           <span className="text-xs text-white/80 font-mono bg-black/40 rounded-full px-3 py-1.5">{code}</span>
         </div>
-        <div className="absolute bottom-12 inset-x-5">
-          <div className="font-display text-[30px] leading-[1.02] text-white">{event.name}</div>
+        <div className="absolute bottom-12 inset-x-5 lg:bottom-8 lg:inset-x-8">
+          <div className="font-display text-[30px] lg:text-[48px] leading-[1.02] text-white text-balance">{event.name}</div>
           <div className="text-sm text-white/80 mt-1">{fmtIst(event.starts_at)}{event.venue ? ` · ${event.venue}` : ""}</div>
         </div>
       </div>
-      <div className="light relative -mt-7 flex-1 rounded-t-[30px] bg-page px-5 pt-3 pb-[max(28px,env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,0.35)] pop">
-        <div className="mx-auto w-10 h-1 rounded-full bg-line mb-5" />
+      <div className="light relative -mt-7 flex-1 rounded-t-[30px] bg-page px-5 pt-3 pb-[max(28px,env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,0.35)] pop lg:mt-0 lg:flex-none lg:rounded-[28px] lg:px-10 lg:py-10 lg:shadow-2xl">
+        <div className="mx-auto w-10 h-1 rounded-full bg-line mb-5 lg:hidden" />
         {children}
       </div>
     </main>
@@ -124,11 +124,11 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
   const shareAll = `My passes for *${event.name}*\n${fmtIst(event.starts_at)}${event.venue ? ` · ${event.venue}` : ""}\n${origin}/o/${o.token}`;
   const d = new Date(event.starts_at + 330 * 60000);
   return (
-    <main className="mx-auto max-w-md px-5 pb-16">
+    <main className="mx-auto max-w-md lg:max-w-6xl px-5 lg:px-8 pb-16">
       <div className="pt-5 pb-2 flex items-center justify-between"><Brand small /><span className="text-xs text-muted font-mono">{o.code}</span></div>
       <div className="text-center mt-6">
         <div className="text-gold inline-block">{Icon.check}</div>
-        <h1 className="font-display text-[40px] leading-tight mt-1">You're in, {o.buyer_name.split(" ")[0]}.</h1>
+        <h1 className="font-display text-[40px] lg:text-[56px] leading-tight mt-1">You're in, {o.buyer_name.split(" ")[0]}.</h1>
         <p className="text-muted mt-1">{passes.length > 1 ? `${passes.length} passes — one QR per person. Send each friend theirs.` : "Show this QR at the entrance."}</p>
       </div>
       <div className="mt-7">
@@ -142,10 +142,12 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
           passes={passes}
         />
       </div>
-      <a className="btn btn-gold w-full mt-8" href={`https://wa.me/?text=${encodeURIComponent(shareAll)}`} target="_blank" data-testid="wa-share">
-        <WaIcon /> Save all passes to WhatsApp
-      </a>
-      <div className="mt-6">{summary}</div>
+      <div className="lg:max-w-md lg:mx-auto">
+        <a className="btn btn-gold w-full mt-8" href={`https://wa.me/?text=${encodeURIComponent(shareAll)}`} target="_blank" data-testid="wa-share">
+          <WaIcon /> Save all passes to WhatsApp
+        </a>
+        <div className="mt-6">{summary}</div>
+      </div>
     </main>
   );
 }

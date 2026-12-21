@@ -49,8 +49,8 @@ export default function BookingSheet({ slug, tiers, lowest, closedReason }: { sl
     <>
       {/* Sticky price bar */}
       <div className="light fixed bottom-0 inset-x-0 z-20 bg-surface/95 backdrop-blur-xl border-t border-line">
-        <div className="mx-auto max-w-md px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4">
-          <div className="flex-1">
+        <div className="mx-auto max-w-md lg:max-w-6xl px-5 lg:px-8 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex items-center gap-4">
+          <div className="flex-1 lg:flex-none lg:ml-auto lg:text-right">
             <div className="text-xs text-muted">{closedReason ? "Bookings" : "Starting at"}</div>
             <div className="text-[20px] font-semibold">{closedReason ? "Closed" : lowest != null ? <>{rs(lowest)}<span className="text-sm text-muted font-normal"> / person</span></> : "Sold out"}</div>
           </div>
@@ -59,12 +59,12 @@ export default function BookingSheet({ slug, tiers, lowest, closedReason }: { sl
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end" role="dialog" aria-modal="true" aria-label="Book passes">
+        <div className="fixed inset-0 z-40 flex items-end md:items-center md:justify-center md:p-6" role="dialog" aria-modal="true" aria-label="Book passes">
           <div className="absolute inset-0 bg-black/65" onClick={() => !busy && setOpen(false)} />
-          <div className="light relative w-full max-w-md mx-auto rounded-t-[30px] bg-page max-h-[90dvh] flex flex-col pop">
+          <div className="light relative w-full max-w-md md:max-w-xl mx-auto rounded-t-[30px] md:rounded-[30px] bg-page max-h-[90dvh] md:max-h-[85dvh] flex flex-col pop shadow-2xl">
             <div className="px-5 pt-3">
-              <div className="mx-auto w-10 h-1 rounded-full bg-line" />
-              <div className="flex items-center justify-between mt-4">
+              <div className="mx-auto w-10 h-1 rounded-full bg-line md:hidden" />
+              <div className="flex items-center justify-between mt-4 md:mt-3">
                 <h2 className="font-display text-[30px] leading-none">{step === "pick" ? "Choose passes" : "Who's coming?"}</h2>
                 <button className="w-9 h-9 rounded-full bg-raised border border-line grid place-items-center text-muted" onClick={() => setOpen(false)} aria-label="Close">✕</button>
               </div>

@@ -78,7 +78,7 @@ for (const t of m.tickets.slice(0, 4)) await call(`/api/scan/${ev.id}/checkin?k=
 const links = [
   ["Event page", "What buyers see from your WhatsApp / Instagram link", `${BASE}/e/${ev.slug}`],
   ["Passes", "Priya's wallet: 3 tier-coloured passes, one QR per person", `${BASE}/o/${firstToken}`],
-  ["Organiser dashboard", "Live sales, payments to verify, guest list, CSV", `${BASE}/api/auth/dev?email=demo@eventpass.local`],
+  ["Organiser dashboard", "Live sales, payments to verify, guest list, CSV", `${BASE}/api/auth/dev?email=demo@eventpass.local&name=Manideep`],
   ["Gate scanner", "Door staff view (camera + type a code)", `${BASE}/scan/${ev.id}?k=${scan}`],
 ];
 fs.writeFileSync(new URL("../demo-links.html", import.meta.url), `<!doctype html><meta charset="utf-8"><title>EventPass demo</title>
@@ -92,6 +92,6 @@ console.log(`
 Demo ready:
   Event page (buyer):   ${BASE}/e/${ev.slug}
   Passes (wallet):      ${BASE}/o/${firstToken}
-  Organiser dashboard:  ${BASE}/api/auth/dev?email=demo@eventpass.local
+  Organiser dashboard:  ${BASE}/api/auth/dev?email=demo@eventpass.local&name=Manideep
   Gate scanner:         ${BASE}/scan/${ev.id}?k=${scan}
 `);

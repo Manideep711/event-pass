@@ -51,11 +51,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     ["Age", event.age_note || "All ages"],
   ];
   return (
-    <main className="mx-auto max-w-md">
-      {/* Hero */}
-      <div className="relative">
+    <main className="mx-auto max-w-md lg:max-w-6xl lg:px-8 lg:pt-8 lg:pb-32 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:items-start">
+      {/* Hero — full-bleed on phones, a sticky framed poster on wide screens */}
+      <div className="relative lg:sticky lg:top-8 lg:rounded-[28px] lg:overflow-hidden lg:shadow-2xl">
         {event.poster_id ? (
-          <img src={`/api/posters/${event.poster_id}`} alt={`${event.name} poster`} className="w-full aspect-[4/5] object-cover sticky top-0" />
+          <img src={`/api/posters/${event.poster_id}`} alt={`${event.name} poster`} className="w-full aspect-[4/5] object-cover sticky top-0 lg:static lg:max-h-[calc(100dvh-4rem)]" />
         ) : (
           <div className="w-full aspect-[4/3]" style={{ background: "radial-gradient(120% 90% at 30% 10%, #3a2f22 0%, #15120f 55%, #0c0b0a 100%)" }} />
         )}
@@ -67,10 +67,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       </div>
 
       {/* Sheet overlapping the hero */}
-      <section className="light relative -mt-10 rounded-t-[30px] bg-page px-5 pt-3 pb-36 min-h-[60dvh] shadow-[0_-20px_40px_rgba(0,0,0,0.35)]">
-        <div className="mx-auto w-10 h-1 rounded-full bg-line mb-5" />
+      <section className="light relative -mt-10 rounded-t-[30px] bg-page px-5 pt-3 pb-36 min-h-[60dvh] shadow-[0_-20px_40px_rgba(0,0,0,0.35)] lg:mt-0 lg:rounded-[28px] lg:px-10 lg:pt-10 lg:pb-10 lg:min-h-0 lg:shadow-2xl">
+        <div className="mx-auto w-10 h-1 rounded-full bg-line mb-5 lg:hidden" />
         <div className="eyebrow">{[event.city, event.organiser_name ? `by ${event.organiser_name}` : ""].filter(Boolean).join(" · ") || "Live event"}</div>
-        <h1 className="font-display text-[42px] leading-[1.0] mt-2">{event.name}</h1>
+        <h1 className="font-display text-[42px] lg:text-[60px] leading-[1.0] mt-2 text-balance">{event.name}</h1>
         <div className="mt-4 grid gap-3 text-[15px]">
           <div className="flex gap-3 items-center"><span className="text-gold">{Icon.calendar}</span><span className="font-medium">{date}</span></div>
           {(event.venue || event.city) && (

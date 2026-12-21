@@ -18,7 +18,11 @@ export default function Wallet({ event, passes }: { event: PassEvent; passes: Pa
   };
   const rest = passes.map((p, i) => ({ p, i })).filter((x) => x.i !== open);
   return (
-    <div id="wallet">
+    <>
+    <div className="hidden lg:grid gap-6 justify-center" style={{ gridTemplateColumns: `repeat(${Math.min(passes.length, 3)}, minmax(0, 380px))` }}>
+      {passes.map((p, i) => <Pass key={p.code} event={event} pass={p} index={i + 1} total={passes.length} />)}
+    </div>
+    <div id="wallet" className="lg:hidden">
       <div
         key={anim}
         className="pop"
@@ -57,5 +61,6 @@ export default function Wallet({ event, passes }: { event: PassEvent; passes: Pa
         </>
       )}
     </div>
+    </>
   );
 }

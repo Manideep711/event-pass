@@ -48,7 +48,7 @@ export default function EventManager({ id }: { id: string }) {
         <h1 className="font-display text-[34px] leading-[1.05]">{ev.name}</h1>
         <span className="chip shrink-0 mt-1" style={ev.sales_open ? {} : { background: "#1d1a17", color: "#948a7f", borderColor: "#2a2622" }}>{ev.sales_open ? "On sale" : "Draft"}</span>
       </div>
-      <nav className="sticky top-0 z-10 -mx-5 px-5 py-3 mt-2 bg-page/85 backdrop-blur flex gap-2">
+      <nav className="sticky top-0 z-10 -mx-5 px-5 lg:-mx-8 lg:px-8 py-3 mt-2 bg-page/85 backdrop-blur flex gap-2 md:max-w-xl md:mx-0 md:px-0">
         {(["live", "guests", "setup", "share"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`btn btn-sm flex-1 ${tab === t ? "btn-primary" : "btn-ghost"}`}>
             {{ live: "Live", guests: "Guests", setup: "Setup", share: "Share" }[t]}
@@ -88,7 +88,8 @@ function Live({ id, flash }: { id: string; flash: (m: string) => void }) {
   const T = s.totals;
   const pct = T.tickets ? Math.round((T.checked_in / T.tickets) * 100) : 0;
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 lg:grid-cols-2 lg:gap-5 lg:items-start">
+      <div className="grid gap-3 lg:gap-5">
       <div className="grid grid-cols-2 gap-3">
         <div className="card p-4">
           <div className="eyebrow">Collected</div>
@@ -130,6 +131,7 @@ function Live({ id, flash }: { id: string; flash: (m: string) => void }) {
         </div>
       )}
 
+      </div>
       <div className="card p-4">
         <div className="font-semibold text-fg mb-2">By ticket type</div>
         <div className="grid gap-3">
@@ -159,11 +161,11 @@ function Guests({ id }: { id: string }) {
   return (
     <div className="grid gap-3">
       <div className="flex gap-2">
-        <input className="input" placeholder="Search name, phone, ticket or UTR…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input md:max-w-md" placeholder="Search name, phone, ticket or UTR…" value={q} onChange={(e) => setQ(e.target.value)} />
         <a className="btn btn-gold shrink-0" href={`/api/events/${id}/export`}>CSV</a>
       </div>
       {rows?.length === 0 && <div className="card p-5 text-muted text-center">No guests {q ? "match" : "yet"}.</div>}
-      <div className="grid gap-2">
+      <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
         {rows?.map((g) => (
           <div key={g.code} className="card px-4 py-3 flex items-center justify-between gap-2">
             <div className="min-w-0">
@@ -210,7 +212,8 @@ function Setup({ ev, tiers, reload, flash }: { ev: Ev; tiers: Tier[]; reload: ()
     </div>
   );
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 lg:grid-cols-2 lg:gap-5 lg:items-start">
+      <div className="grid gap-3 lg:gap-5">
       <div className="card p-4 flex items-center justify-between gap-3">
         <div>
           <div className="font-semibold text-fg">{ev.sales_open ? "Sales are open" : "Sales are closed"}</div>
@@ -258,6 +261,7 @@ function Setup({ ev, tiers, reload, flash }: { ev: Ev; tiers: Tier[]; reload: ()
         <div className="text-xs text-muted">Razorpay (auto-verified card/UPI) is coming next.</div>
       </div>
       <button className="btn btn-primary" disabled={busy} onClick={() => save()}>Save details</button>
+      </div>
 
       <TierEditor evId={ev.id} tiers={tiers} reload={reload} flash={flash} />
     </div>
@@ -331,7 +335,7 @@ function Share({ ev, publicUrl, origin, reload, flash }: { ev: Ev; publicUrl: st
   const copy = async (s: string, m: string) => { await navigator.clipboard?.writeText(s).catch(() => {}); flash(m); };
   const wa = (t: string) => `https://wa.me/?text=${encodeURIComponent(t)}`;
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 lg:grid-cols-2 lg:gap-5 lg:items-start">
       <div className="card p-4 grid gap-2">
         <div className="font-semibold text-fg">Ticket link</div>
         <div className="font-mono text-sm break-all bg-raised rounded-xl p-3">{publicUrl}</div>

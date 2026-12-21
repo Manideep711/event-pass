@@ -198,7 +198,7 @@ export default function Scanner({ eventId }: { eventId: string }) {
   const palette = !V ? null : V.kind === "ok" ? { bg: "#17693f", icon: "✓", title: "Valid — let them in" } : V.kind === "used" ? { bg: "#b3261e", icon: "✕", title: "Already used" } : V.kind === "void" ? { bg: "#b3261e", icon: "✕", title: "Cancelled ticket" } : { bg: "#3a3a3a", icon: "?", title: "Not a valid ticket" };
 
   return (
-    <main className="min-h-dvh bg-page text-fg flex flex-col">
+    <main className="min-h-dvh w-full max-w-md mx-auto bg-page text-fg flex flex-col">
       <header className="px-4 pt-3 pb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="eyebrow !text-gold">Gate scanner</div>
