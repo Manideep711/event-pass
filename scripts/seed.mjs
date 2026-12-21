@@ -16,6 +16,12 @@ async function call(path, opts = {}) {
   return body;
 }
 
+// Wait for the dev server (first start can take a minute while it compiles).
+for (let i = 0; ; i++) {
+  try { const r = await fetch(BASE + "/login"); if (r.ok) break; } catch {}
+  if (i > 90) throw new Error("Dev server didn't start on " + BASE);
+  await new Promise((r) => setTimeout(r, 2000));
+}
 await call("/api/auth/dev?email=demo@eventpass.local&name=Manideep");
 const ev = await call("/api/events", {
   method: "POST",
@@ -68,6 +74,19 @@ for (const [i, [name, phone, items, guests]] of guestsOf.entries()) {
 const scan = (await call(`/api/events/${ev.id}`)).event.scan_key;
 const m = await call(`/api/scan/${ev.id}/manifest?k=${scan}`);
 for (const t of m.tickets.slice(0, 4)) await call(`/api/scan/${ev.id}/checkin?k=${scan}`, { method: "POST", body: JSON.stringify({ code: t.c, device: "Gate 1" }) });
+
+const links = [
+  ["Event page", "What buyers see from your WhatsApp / Instagram link", `${BASE}/e/${ev.slug}`],
+  ["Passes", "Priya's wallet: 3 tier-coloured passes, one QR per person", `${BASE}/o/${firstToken}`],
+  ["Organiser dashboard", "Live sales, payments to verify, guest list, CSV", `${BASE}/api/auth/dev?email=demo@eventpass.local`],
+  ["Gate scanner", "Door staff view (camera + type a code)", `${BASE}/scan/${ev.id}?k=${scan}`],
+];
+fs.writeFileSync(new URL("../demo-links.html", import.meta.url), `<!doctype html><meta charset="utf-8"><title>EventPass demo</title>
+<body style="margin:0;background:#0c0b0a;color:#f3eee6;font:16px system-ui;display:grid;place-items:center;min-height:100vh">
+<div style="max-width:440px;width:100%;padding:24px"><div style="letter-spacing:.16em;font-size:11px;color:#948a7f;text-transform:uppercase">EventPass · local demo</div>
+<h1 style="font:400 40px Georgia,serif;margin:8px 0 20px">Open a screen</h1>
+${links.map(([t, d, u]) => `<a href="${u}" target="_blank" style="display:block;text-decoration:none;color:inherit;background:#151311;border:1px solid #2a2622;border-radius:18px;padding:16px 18px;margin:10px 0"><b>${t}</b><div style="color:#948a7f;font-size:14px;margin-top:4px">${d}</div></a>`).join("")}
+<p style="color:#948a7f;font-size:13px">Tip: press F12 → phone icon (Ctrl+Shift+M) to view at phone size — the app is designed for phones.</p></div>`);
 
 console.log(`
 Demo ready:
