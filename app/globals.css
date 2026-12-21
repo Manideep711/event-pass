@@ -1,0 +1,282 @@
+@import "tailwindcss";
+
+/*
+ * EventPass — premium dark.
+ * Near-black warm base, ivory type, one champagne-gold accent.
+ * Tickets stay ivory "paper" so QR codes keep full contrast at the gate.
+ */
+@theme {
+  --color-page: #0c0b0a;
+  --color-surface: #151311;
+  --color-raised: #1d1a17;
+  --color-line: #2a2622;
+  --color-fg: #f3eee6;
+  --color-muted: #948a7f;
+  --color-gold: #d4b47c;
+  --color-gold-soft: #2a241b;
+  --color-warn: #e9a07a;
+  --color-leaf: #7fcf9e;
+  --color-ivory: #f6f1e7;
+  --color-ink: #16130f;
+  --font-display: "Instrument Serif", "Times New Roman", serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+html {
+  background: var(--color-page);
+}
+body {
+  margin: 0;
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  background: var(--color-page);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  letter-spacing: -0.005em;
+}
+@layer base {
+  a {
+    color: inherit;
+  }
+}
+::selection {
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400 !important;
+  letter-spacing: -0.015em;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Surfaces */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--color-gold-soft);
+  color: var(--color-gold);
+  border: 1px solid #3a3124;
+}
+.hairline {
+  height: 1px;
+  background: var(--color-line);
+}
+
+/* Controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0;
+  transition: transform 0.08s ease, background 0.2s, border-color 0.2s, opacity 0.2s;
+  cursor: pointer;
+  border: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:active {
+  transform: scale(0.985);
+}
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+.btn-primary:hover {
+  background: #e0c290;
+}
+.btn-gold {
+  background: var(--color-fg);
+  color: var(--color-ink);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-fg);
+  border: 1px solid var(--color-line);
+}
+.btn-ghost:hover {
+  border-color: #3d3832;
+}
+.btn-sm {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.input,
+.textarea,
+.select {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line);
+  background: var(--color-raised);
+  font: inherit;
+  font-size: 16px; /* stops iOS zoom */
+  color: var(--color-fg);
+  outline: none;
+  box-sizing: border-box;
+  color-scheme: dark;
+}
+.input::placeholder,
+.textarea::placeholder {
+  color: #5f574f;
+}
+.textarea {
+  min-height: 104px;
+}
+.input:focus,
+.textarea:focus,
+.select:focus {
+  border-color: var(--color-gold);
+}
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-muted);
+  margin-bottom: 8px;
+}
+input[type="checkbox"] {
+  accent-color: var(--color-gold);
+  width: 16px;
+  height: 16px;
+}
+
+/* Ivory ticket with punched notches on the perforation line */
+.ticket {
+  position: relative;
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  border-radius: 22px;
+  --notch: 13px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--cut, 62%), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--cut, 62%), transparent 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 var(--cut, 62%), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--cut, 62%), transparent 98%, #000) right / 51% 100% no-repeat;
+}
+.perforation {
+  border-top: 1.5px dashed var(--color-line);
+}
+.ticket .perforation {
+  border-top-color: #d8cfbf;
+}
+
+/* Dark tier row with notches */
+.tier {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  transition: border-color 0.2s;
+}
+.tier[data-active="true"] {
+  border-color: var(--color-gold);
+}
+
+/* Stepper */
+.stepper button {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-raised);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--color-fg);
+  cursor: pointer;
+}
+.stepper button:disabled {
+  opacity: 0.3;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.96); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop {
+  animation: pop 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop { animation: none; }
+}
+
+/*
+ * Light panel — the ivory sheet that slides over a sharp photo on buyer screens
+ * (event page, booking sheet, payment). Re-points the theme variables, so every
+ * utility and component inside renders dark-on-ivory without separate classes.
+ */
+.light {
+  --color-page: #f6f1e7;
+  --color-surface: #fffdf9;
+  --color-raised: #efe8dc;
+  --color-line: #e3dacb;
+  --color-fg: #16130f;
+  --color-muted: #7b7064;
+  --color-gold: #b8862f;
+  --color-gold-soft: #f1e4c8;
+  --color-warn: #b4532a;
+  color: var(--color-fg);
+  color-scheme: light;
+}
+.light .chip {
+  border-color: #e6d3ac;
+}
+.light .btn-primary {
+  background: var(--color-gold);
+  color: #fffaf0;
+  box-shadow: 0 10px 24px -12px rgba(140, 95, 20, 0.8);
+}
+.light .btn-primary:hover {
+  background: #a87a29;
+}
+.light .btn-gold {
+  background: #16130f;
+  color: #f6f1e7;
+}
+.light .input::placeholder,
+.light .textarea::placeholder {
+  color: #b3a898;
+}
+.light .tier {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+.light .tier[data-active="true"] {
+  box-shadow: 0 0 0 1px var(--color-gold);
+}
+.light .stepper button {
+  background: #fff;
+}

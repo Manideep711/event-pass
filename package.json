@@ -1,0 +1,44 @@
+{
+  "name": "eventpass",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@vinext/cloudflare": "^1.5.1",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
+    "vinext": "^1.4.9"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@tailwindcss/postcss": "latest",
+    "@types/node": "latest",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.2.0",
+    "puppeteer-core": "^26.3.0",
+    "tailwindcss": "latest",
+    "typescript": "latest",
+    "vite": "^8.4.4"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "vite preview",
+    "db:migrate:local": "cf d1 migrations apply ef972287-7858-4850-a1bc-a4936a758e9b --local",
+    "db:migrate": "cf d1 migrations apply ef972287-7858-4850-a1bc-a4936a758e9b",
+    "deploy": "cf deploy --secrets-file .secrets.env",
+    "test:e2e": "node scripts/e2e.mjs ./shots",
+    "typecheck": "cf workers types && tsc --noEmit"
+  }
+}
