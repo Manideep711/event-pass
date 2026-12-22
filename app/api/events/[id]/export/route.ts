@@ -3,8 +3,8 @@ import { db, slugify } from "@/lib/util";
 
 const cell = (v: unknown) => {
   const s = v == null ? "" : String(v);
-  // Neutralise spreadsheet formula injection, then quote.
-  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+  // Neutralise spreadsheet formula injection (including leading whitespace/tabs/CR), then quote.
+  const safe = /^[\s]*[=+\-@\t\r]/.test(s) ? `'${s}` : s;
   return `"${safe.replace(/"/g, '""')}"`;
 };
 const ist = (ms: number | null) =>

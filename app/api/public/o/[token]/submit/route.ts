@@ -11,7 +11,12 @@ export async function POST(req: Request, { params }: Ctx<{ token: string }>) {
   if (order.status === "submitted") return json({ status: "submitted" });
   if (order.status === "cancelled") return bad("This order was cancelled. Please book again.", 409);
   const event = (await db().prepare("SELECT * FROM events WHERE id=?").bind(order.event_id).first<EventRow>())!;
-  const payload = (await req.json()) as Record<string, string>;
+  let payload: Record<string, string>;
+  try {
+    payload = (await req.json()) as Record<string, string>;
+  } catch {
+    return bad("Invalid JSON body", 400);
+  }
   const r = await getProvider(order.payment_provider).submit(order, event, payload);
   if (!r.ok) return bad(r.error);
 
@@ -22,10 +27,17 @@ export async function POST(req: Request, { params }: Ctx<{ token: string }>) {
     .first();
   if (dupe) return bad("This transaction ID was already used for another booking.", 409);
 
+  const isUniqueErr = (e: unknown) => String((e as Error)?.message || e).includes("UNIQUE constraint failed");
+
   if (r.status === "paid") {
-    const ok = await markPaid(order.id, r.ref);
-    if (!ok) return bad("Sorry — tickets sold out while you were paying. The organiser will refund you.", 409);
-    return json({ status: "paid" });
+    try {
+      const ok = await markPaid(order.id, r.ref);
+      if (!ok) return bad("Sorry — tickets sold out while you were paying. The organiser will refund you.", 409);
+      return json({ status: "paid" });
+    } catch (e) {
+      if (isUniqueErr(e)) return bad("This transaction ID was already used for another booking.", 409);
+      throw e;
+    }
   }
   if (order.status === "expired") {
     // Paid after the hold lapsed: re-grab the seats atomically, or tell them it's gone.
@@ -33,10 +45,15 @@ export async function POST(req: Request, { params }: Ctx<{ token: string }>) {
   }
   const setSubmitted = () =>
     db().prepare("UPDATE orders SET status='submitted', payment_ref=? WHERE id=? AND status IN ('pending','submitted')").bind(r.ref, order.id).run();
-  if (!(await setSubmitted()).meta.changes) {
-    // Hold expired in the instant between our read and write.
-    if (!(await rehold(order.id))) return bad("Sorry — tickets sold out after your hold expired. Contact the organiser for a refund.", 409);
-    await setSubmitted();
+  try {
+    if (!(await setSubmitted()).meta.changes) {
+      // Hold expired in the instant between our read and write.
+      if (!(await rehold(order.id))) return bad("Sorry — tickets sold out after your hold expired. Contact the organiser for a refund.", 409);
+      await setSubmitted();
+    }
+  } catch (e) {
+    if (isUniqueErr(e)) return bad("This transaction ID was already used for another booking.", 409);
+    throw e;
   }
   return json({ status: "submitted" });
 }

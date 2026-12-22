@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "goal": "Verify booking, UPI payment, auth, and DB constraints",
+  "budgetMs": 180000,
+  "checks": [
+    {
+      "id": "unit-and-db-tests",
+      "command": ["node", "--test", "--test-reporter=tap", "tests/eventpass.test.mjs"],
+      "reporter": "tap",
+      "timeoutMs": 60000
+    }
+  ]
+}

@@ -10,3 +10,6 @@ next-env.d.ts
 shots/
 tsconfig.tsbuildinfo
 demo-links.html
+dev-log.txt
+starter-log.txt
+qa-results/

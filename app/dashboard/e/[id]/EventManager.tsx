@@ -258,6 +258,11 @@ function Setup({ ev, tiers, reload, flash }: { ev: Ev; tiers: Tier[]; reload: ()
           <input type="checkbox" className="mt-1" checked={f.auto_confirm} onChange={(e) => setF({ ...f, auto_confirm: e.target.checked })} />
           <span><b>Issue tickets instantly when a buyer submits a UTR.</b><br /><span className="text-muted">Faster for buyers, but you won't check each payment first. Leave off for big-ticket events.</span></span>
         </label>
+        {f.auto_confirm && (
+          <div className="rounded-xl border px-3 py-2 text-xs" style={{ background: "#2a2114", borderColor: "#6e4e1f", color: "#f3c978" }}>
+            Warning: Any valid-looking 10–22 character UTR will immediately issue paid QR tickets without bank verification. Only enable this for trusted or low-value events.
+          </div>
+        )}
         <div className="text-xs text-muted">Razorpay (auto-verified card/UPI) is coming next.</div>
       </div>
       <button className="btn btn-primary" disabled={busy} onClick={() => save()}>Save details</button>

@@ -6,6 +6,8 @@ export async function POST(req: Request, { params }: Ctx<{ id: string }>) {
   const { id } = await params;
   const g = await organiserGuard(req, id);
   if (g instanceof Response) return g;
+  const cl = Number(req.headers.get("content-length") || 0);
+  if (cl > 2_000_000) return bad("Poster is too large even after resizing (max ~1 MB)");
   const { dataUrl } = (await req.json()) as { dataUrl?: string };
   const m = (dataUrl || "").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!m) return bad("Upload a JPG, PNG or WebP image");

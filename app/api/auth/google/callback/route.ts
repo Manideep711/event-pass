@@ -1,13 +1,19 @@
 import { getEnv } from "@/lib/util";
-import { sessionCookieHeader, signSession, upsertUser } from "@/lib/auth";
+import { safeEqual, sessionCookieHeader, signSession, upsertUser } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const env = getEnv();
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const cookieState = (req.headers.get("cookie") || "").match(/ep_oauth_state=([^;]+)/)?.[1];
-  if (!code || !state || state !== cookieState) return new Response("Login expired, please try again.", { status: 400 });
+  const cookieHeader = req.headers.get("cookie") || "";
+  const cookieState = cookieHeader
+    .split(/;\s*/)
+    .find((p) => p.startsWith("ep_oauth_state="))
+    ?.slice("ep_oauth_state=".length);
+  if (!code || !state || !cookieState || !safeEqual(state, cookieState)) {
+    return new Response("Login expired, please try again.", { status: 400 });
+  }
 
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -26,12 +32,13 @@ export async function GET(req: Request) {
   const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
     headers: { authorization: `Bearer ${tok.access_token}` },
   });
+  if (!infoRes.ok) return new Response("Google login failed.", { status: 400 });
   const info = (await infoRes.json()) as { email?: string; email_verified?: boolean; name?: string; picture?: string };
   if (!info.email || !info.email_verified) return new Response("Google account email is not verified.", { status: 400 });
 
   const user = await upsertUser(info.email, info.name ?? null, info.picture ?? null);
   const headers = new Headers({ location: "/dashboard" });
   headers.append("set-cookie", sessionCookieHeader(await signSession(user.id), url.protocol === "https:"));
-  headers.append("set-cookie", "ep_oauth_state=; Path=/; Max-Age=0");
+  headers.append("set-cookie", "ep_oauth_state=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
   return new Response(null, { status: 302, headers });
 }

@@ -38,6 +38,7 @@
     "db:migrate:local": "cf d1 migrations apply ef972287-7858-4850-a1bc-a4936a758e9b --local",
     "db:migrate": "cf d1 migrations apply ef972287-7858-4850-a1bc-a4936a758e9b",
     "deploy": "cf deploy --secrets-file .secrets.env",
+    "test": "node --test tests/eventpass.test.mjs",
     "test:e2e": "node scripts/e2e.mjs ./shots",
     "typecheck": "cf workers types && tsc --noEmit",
     "seed": "node scripts/seed.mjs",

@@ -10,7 +10,12 @@ export async function POST(req: Request, { params }: Ctx<{ slug: string }>) {
   if (!s.open) return bad(s.reason!, 409);
   if (event.payment_provider === "upi" && !event.upi_vpa) return bad("Organiser hasn't set up payments yet.", 409);
 
-  const b = (await req.json()) as { items?: { tier_id: string; qty: number }[]; name?: string; phone?: string; email?: string; guests?: string[] };
+  let b: { items?: { tier_id: string; qty: number }[]; name?: string; phone?: string; email?: string; guests?: string[] };
+  try {
+    b = (await req.json()) as typeof b;
+  } catch {
+    return bad("Invalid JSON body", 400);
+  }
   const name = (b.name || "").trim().slice(0, 80);
   const phone = cleanPhone(b.phone || "");
   const email = (b.email || "").trim().toLowerCase().slice(0, 120);
@@ -20,11 +25,15 @@ export async function POST(req: Request, { params }: Ctx<{ slug: string }>) {
 
   await releaseExpired(event.id);
   const tiers = (await db().prepare("SELECT * FROM tiers WHERE event_id=? ORDER BY sort, rowid").bind(event.id).all<TierRow>()).results;
-  const items: { tier: TierRow; qty: number }[] = [];
+  const qtyByTier = new Map<string, number>();
   for (const it of b.items || []) {
     const qty = Math.floor(+it.qty || 0);
     if (qty <= 0) continue;
-    const tier = tiers.find((t) => t.id === it.tier_id);
+    qtyByTier.set(it.tier_id, (qtyByTier.get(it.tier_id) || 0) + qty);
+  }
+  const items: { tier: TierRow; qty: number }[] = [];
+  for (const [tierId, qty] of qtyByTier) {
+    const tier = tiers.find((t) => t.id === tierId);
     if (!tier) return bad("Unknown ticket type");
     const st = tierState(tier);
     if (st === "sold_out") return bad(`${tier.name} is sold out`, 409);

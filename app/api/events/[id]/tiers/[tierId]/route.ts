@@ -9,8 +9,34 @@ export async function PATCH(req: Request, { params }: Ctx<{ id: string; tierId: 
   const b = (await req.json()) as Record<string, any>;
   const t = await db().prepare("SELECT * FROM tiers WHERE id=? AND event_id=?").bind(tierId, id).first<any>();
   if (!t) return bad("Tier not found", 404);
-  const price = b.price !== undefined ? Math.max(0, Math.round(+b.price * 100)) : t.price_paise;
-  const qty = b.quantity !== undefined ? Math.max(0, Math.floor(+b.quantity)) : t.quantity;
+  const numOrNull = (v: unknown) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  let price = t.price_paise;
+  if (b.price !== undefined) {
+    const n = numOrNull(b.price);
+    if (n === null || n < 0) return bad("Invalid price");
+    price = Math.round(n * 100);
+  }
+  let qty = t.quantity;
+  if (b.quantity !== undefined) {
+    const n = numOrNull(b.quantity);
+    if (n === null || n < 0) return bad("Invalid quantity");
+    qty = Math.floor(n);
+  }
+  let admits = t.admits;
+  if (b.admits !== undefined) {
+    const n = numOrNull(b.admits);
+    if (n === null || n < 1) return bad("Invalid admits count");
+    admits = Math.floor(n);
+  }
+  let maxPerOrder = t.max_per_order;
+  if (b.max_per_order !== undefined) {
+    const n = numOrNull(b.max_per_order);
+    if (n === null || n < 1) return bad("Invalid max per order");
+    maxPerOrder = Math.floor(n);
+  }
   try {
     await db()
       .prepare(`UPDATE tiers SET name=?,description=?,price_paise=?,quantity=?,admits=?,max_per_order=?,sales_end_at=?,active=?,color=? WHERE id=?`)
@@ -18,8 +44,8 @@ export async function PATCH(req: Request, { params }: Ctx<{ id: string; tierId: 
         b.name !== undefined ? String(b.name).trim() : t.name,
         b.description !== undefined ? String(b.description) : t.description,
         price, qty,
-        b.admits !== undefined ? Math.max(1, Math.floor(+b.admits)) : t.admits,
-        b.max_per_order !== undefined ? Math.max(1, Math.floor(+b.max_per_order)) : t.max_per_order,
+        admits,
+        maxPerOrder,
         b.sales_end_at !== undefined ? istInputToEpoch(b.sales_end_at) : t.sales_end_at,
         b.active !== undefined ? (b.active ? 1 : 0) : t.active,
         b.color !== undefined ? (PASS_COLORS[b.color as PassColor] ? b.color : null) : t.color,
