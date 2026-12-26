@@ -91,6 +91,27 @@ export function bad(message: string, status = 400) {
   return json({ error: message }, status);
 }
 
+/**
+ * Keyed hash of the caller's network address (IPv6: the /64 a home or phone gets), so holds can
+ * be limited per network without storing addresses. Null when Cloudflare sent no address.
+ */
+export async function clientKey(req: Request): Promise<string | null> {
+  const ip = req.headers.get("cf-connecting-ip");
+  const secret = getEnv().SESSION_SECRET;
+  if (!ip || !secret) return null;
+  let net = ip;
+  if (ip.includes(":")) {
+    const [head, tail] = ip.toLowerCase().split("::");
+    const a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+    const full = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+    net = full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":");
+  }
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`net:${net}`)));
+  return Array.from(mac.slice(0, 12), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 export function cleanPhone(p: string): string | null {
   const d = (p || "").replace(/\D/g, "");
   const ten = d.length === 12 && d.startsWith("91") ? d.slice(2) : d.length === 11 && d.startsWith("0") ? d.slice(1) : d;

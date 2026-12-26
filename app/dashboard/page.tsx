@@ -1,5 +1,6 @@
 import { Brand } from "@/components/Brand";
 import { requireUser } from "@/lib/auth";
+import { NEEDS_ORGANISER } from "@/lib/orders";
 import { db, fmtIst, inr } from "@/lib/util";
 
 export default async function Dashboard() {
@@ -10,7 +11,7 @@ export default async function Dashboard() {
         `SELECT e.id, e.name, e.starts_at, e.venue, e.sales_open, e.slug, e.poster_id,
            (SELECT COUNT(*) FROM tickets k WHERE k.event_id=e.id AND k.status='valid') AS sold,
            (SELECT COALESCE(SUM(amount_paise),0) FROM orders o WHERE o.event_id=e.id AND o.status='paid') AS revenue,
-           (SELECT COUNT(*) FROM orders o WHERE o.event_id=e.id AND o.status='submitted') AS to_verify
+           (SELECT COUNT(*) FROM orders o WHERE o.event_id=e.id AND ${NEEDS_ORGANISER}) AS to_verify
          FROM events e WHERE e.owner_id=? ORDER BY e.starts_at DESC`,
       )
       .bind(user.id)

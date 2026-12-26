@@ -95,8 +95,8 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
     return (
       <SheetLayout event={event} code={o.code}>
         <div className="text-center">
-          <h2 className="font-display text-[30px] leading-tight">{o.status === "expired" ? "Your hold timed out" : "This booking was cancelled"}</h2>
-          <p className="text-muted mt-2 text-[15px]">{o.status === "expired" ? "Passes are held for a few minutes. If you already paid, enter the UPI transaction ID — we'll issue your passes if they're still available." : "The organiser couldn't find your payment. If that's wrong, contact them with your order code."}</p>
+          <h2 className="font-display text-[30px] leading-tight">{o.status !== "expired" ? "This booking was cancelled" : o.payment_ref ? "Passes sold out before you paid" : "Your hold timed out"}</h2>
+          <p className="text-muted mt-2 text-[15px]">{o.status === "expired" && o.payment_ref ? <>We&apos;ve saved your payment reference <span className="font-mono text-fg">{o.payment_ref}</span> and the organiser can see it. Ask them for a refund and quote order code <span className="font-mono text-fg">{o.code}</span>. Typed it wrong? Enter it again below.</> : o.status === "expired" ? "Passes are held for a few minutes. If you already paid, enter the UPI transaction ID — we'll issue your passes if they're still available." : "The organiser couldn't find your payment. If that's wrong, contact them with your order code."}</p>
           {o.status === "expired" && getProvider(o.payment_provider).id === "upi" && <PaymentPanel token={o.token} start={null} qr="" expiresAt={0} code={o.code} lateOnly />}
           <a className="btn btn-ghost w-full mt-4" href={`/e/${event.slug}`}>Book again</a>
         </div>

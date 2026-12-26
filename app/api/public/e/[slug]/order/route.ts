@@ -1,6 +1,6 @@
 import type { Ctx } from "@/lib/guard";
-import { createOrder, releaseExpired, salesState, SoldOutError, tierState, type EventRow, type TierRow } from "@/lib/orders";
-import { bad, cleanPhone, db, json } from "@/lib/util";
+import { createOrder, HoldLimitError, releaseExpired, salesState, SoldOutError, tierState, type EventRow, type TierRow } from "@/lib/orders";
+import { bad, cleanPhone, clientKey, db, json } from "@/lib/util";
 
 export async function POST(req: Request, { params }: Ctx<{ slug: string }>) {
   const { slug } = await params;
@@ -47,10 +47,11 @@ export async function POST(req: Request, { params }: Ctx<{ slug: string }>) {
 
   try {
     const guests = Array.isArray(b.guests) ? b.guests.map((g) => String(g ?? "")) : [];
-    const order = await createOrder({ event, items, buyer: { name, phone, email }, guests });
+    const order = await createOrder({ event, items, buyer: { name, phone, email }, guests, clientKey: await clientKey(req) });
     return json({ token: order.token });
   } catch (e) {
     if (e instanceof SoldOutError) return bad(e.message, 409);
+    if (e instanceof HoldLimitError) return bad(e.message, 429);
     throw e;
   }
 }

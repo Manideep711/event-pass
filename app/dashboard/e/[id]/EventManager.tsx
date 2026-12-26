@@ -77,10 +77,10 @@ function Live({ id, flash }: { id: string; flash: (m: string) => void }) {
     const t = setInterval(refresh, 8000);
     return () => clearInterval(t);
   }, [refresh]);
-  async function act(orderId: string, action: "confirm" | "reject") {
+  async function act(orderId: string, action: "confirm" | "reject", late = false) {
     try {
       await api(`/api/events/${id}/orders/${orderId}`, "POST", { action });
-      flash(action === "confirm" ? "Confirmed — tickets sent to buyer's link" : "Rejected — seats released");
+      flash(action === "confirm" ? "Confirmed — tickets sent to buyer's link" : late ? "Closed — removed from this list" : "Rejected — seats released");
       refresh();
     } catch (e) { flash((e as Error).message); }
   }
@@ -121,10 +121,20 @@ function Live({ id, flash }: { id: string; flash: (m: string) => void }) {
                 <div className="flex justify-between font-semibold"><span>{o.buyer_name}</span><span>{inr(o.amount_paise)}</span></div>
                 <div className="text-xs text-muted">{o.items} · {o.phone}</div>
                 <div className="text-sm mt-1">UTR <b className="font-mono tracking-wide">{o.payment_ref}</b> <span className="text-xs text-muted">· {o.code}</span></div>
-                <div className="flex gap-2 mt-2">
-                  <button className="btn btn-sm btn-primary flex-1" onClick={() => act(o.id, "confirm")}>Received ✓</button>
-                  <button className="btn btn-sm btn-ghost" onClick={() => act(o.id, "reject")}>Not received</button>
-                </div>
+                {o.status === "expired" ? (
+                  <>
+                    <div className="text-sm text-warn font-semibold mt-1">Paid late, passes were sold out. Check your UPI app and refund, or add seats and issue the passes.</div>
+                    <div className="flex gap-2 mt-2">
+                      <button className="btn btn-sm btn-primary flex-1" onClick={() => act(o.id, "reject", true)}>Refunded / not received</button>
+                      <button className="btn btn-sm btn-ghost" onClick={() => act(o.id, "confirm")}>Issue passes</button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex gap-2 mt-2">
+                    <button className="btn btn-sm btn-primary flex-1" onClick={() => act(o.id, "confirm")}>Received ✓</button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => act(o.id, "reject")}>Not received</button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -1,5 +1,5 @@
 import type { Ctx } from "@/lib/guard";
-import { markPaid, rehold, type EventRow, type OrderRow } from "@/lib/orders";
+import { markPaid, rehold, saveLatePayment, type EventRow, type OrderRow } from "@/lib/orders";
 import { getProvider } from "@/lib/payments";
 import { bad, db, json } from "@/lib/util";
 
@@ -22,17 +22,23 @@ export async function POST(req: Request, { params }: Ctx<{ token: string }>) {
 
   // Duplicate UTR on the same event = someone reusing a screenshot.
   const dupe = await db()
-    .prepare("SELECT 1 FROM orders WHERE event_id=? AND payment_ref=? AND id<>? AND status IN ('submitted','paid')")
+    .prepare("SELECT 1 FROM orders WHERE event_id=? AND payment_ref=? AND id<>? AND status IN ('submitted','paid','expired')")
     .bind(order.event_id, r.ref, order.id)
     .first();
   if (dupe) return bad("This transaction ID was already used for another booking.", 409);
+
+  // Seats are gone but the money may have moved: keep the UTR so the organiser can refund.
+  const soldOut = async () =>
+    (await saveLatePayment(order.id, r.ref))
+      ? json({ status: "expired", late: true })
+      : bad("This order was cancelled. Please contact the organiser with your order code.", 409);
 
   const isUniqueErr = (e: unknown) => String((e as Error)?.message || e).includes("UNIQUE constraint failed");
 
   if (r.status === "paid") {
     try {
       const ok = await markPaid(order.id, r.ref);
-      if (!ok) return bad("Sorry — tickets sold out while you were paying. The organiser will refund you.", 409);
+      if (!ok) return await soldOut();
       return json({ status: "paid" });
     } catch (e) {
       if (isUniqueErr(e)) return bad("This transaction ID was already used for another booking.", 409);
@@ -41,14 +47,14 @@ export async function POST(req: Request, { params }: Ctx<{ token: string }>) {
   }
   if (order.status === "expired") {
     // Paid after the hold lapsed: re-grab the seats atomically, or tell them it's gone.
-    if (!(await rehold(order.id))) return bad("Sorry — tickets sold out after your hold expired. Contact the organiser for a refund.", 409);
+    if (!(await rehold(order.id))) return await soldOut();
   }
   const setSubmitted = () =>
     db().prepare("UPDATE orders SET status='submitted', payment_ref=? WHERE id=? AND status IN ('pending','submitted')").bind(r.ref, order.id).run();
   try {
     if (!(await setSubmitted()).meta.changes) {
       // Hold expired in the instant between our read and write.
-      if (!(await rehold(order.id))) return bad("Sorry — tickets sold out after your hold expired. Contact the organiser for a refund.", 409);
+      if (!(await rehold(order.id))) return await soldOut();
       await setSubmitted();
     }
   } catch (e) {

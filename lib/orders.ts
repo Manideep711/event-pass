@@ -88,6 +88,30 @@ export function tierState(t: TierRow, now = Date.now()): "on_sale" | "sold_out" 
 }
 
 export class SoldOutError extends Error {}
+export class HoldLimitError extends Error {}
+
+/**
+ * Seats one buyer may keep without a confirmed payment. Orders waiting for the organiser's
+ * check count too, or a made-up UTR would get around the limit. A first booking is always
+ * allowed, whatever its size. The network limit is looser because mobile operators put many
+ * customers behind one address.
+ */
+export const MAX_UNPAID_PER_PHONE = 10;
+export const MAX_UNPAID_PER_NETWORK = 30;
+
+/** SQL that is true while this buyer may hold `qty` more seats. Runs inside the order's own transaction. */
+function withinHoldLimit(eventId: string, phone: string, clientKey: string | null, qty: number): { sql: string; args: (string | number)[] } {
+  const held = (col: string) =>
+    `COALESCE((SELECT SUM(hi.qty) FROM order_items hi JOIN orders ho ON ho.id = hi.order_id
+       WHERE ho.event_id = ? AND ho.${col} = ? AND ho.amount_paise > 0 AND ho.status IN ('pending','submitted')), 0)`;
+  const check = (col: string, val: string, max: number) => ({
+    sql: `(${held(col)} = 0 OR ${held(col)} + ? <= ?)`,
+    args: [eventId, val, eventId, val, qty, max],
+  });
+  const parts = [check("phone", phone, MAX_UNPAID_PER_PHONE)];
+  if (clientKey) parts.push(check("client_key", clientKey, MAX_UNPAID_PER_NETWORK));
+  return { sql: parts.map((p) => p.sql).join(" AND "), args: parts.flatMap((p) => p.args) };
+}
 
 /**
  * Create an order and hold its seats — atomically.
@@ -103,6 +127,8 @@ export async function createOrder(input: {
   buyer: { name: string; phone: string; email: string };
   /** One name per person, in pass order (tier sort order, then admits). Missing names fall back to the buyer's. */
   guests?: string[];
+  /** Keyed hash of the buyer's network address, for the unpaid-seat limit. */
+  clientKey?: string | null;
 }): Promise<OrderRow> {
   const { event, items, buyer } = input;
   const heads = items.reduce((s, i) => s + i.qty * i.tier.admits, 0);
@@ -125,29 +151,37 @@ export async function createOrder(input: {
     expires_at: now + event.hold_minutes * 60_000,
     paid_at: null,
   };
+  const clientKey = input.clientKey || null;
+  const seats = items.reduce((s, i) => s + i.qty, 0);
+  // Free orders are confirmed at once, so they never sit on unpaid seats.
+  const limit = amount > 0 ? withinHoldLimit(event.id, buyer.phone, clientKey, seats) : { sql: "1", args: [] };
   const stmts: D1PreparedStatement[] = [];
   for (const { tier, qty } of items) {
     stmts.push(
       db()
-        .prepare(`UPDATE tiers SET reserved = reserved + ?1 WHERE id = ?2 AND event_id = ?3 AND active = 1`)
-        .bind(qty, tier.id, event.id),
+        .prepare(`UPDATE tiers SET reserved = reserved + ? WHERE id = ? AND event_id = ? AND active = 1 AND ${limit.sql}`)
+        .bind(qty, tier.id, event.id, ...limit.args),
     );
   }
   stmts.push(
     db()
       .prepare(
-        `INSERT INTO orders (id,event_id,token,code,buyer_name,phone,email,amount_paise,status,payment_provider,created_at,expires_at,guests_json)
-         VALUES (?,?,?,?,?,?,?,?,'pending',?,?,?,?)`,
+        `INSERT INTO orders (id,event_id,token,code,buyer_name,phone,email,amount_paise,status,payment_provider,created_at,expires_at,guests_json,client_key)
+         SELECT ?,?,?,?,?,?,?,?,'pending',?,?,?,?,? WHERE ${limit.sql}`,
       )
-      .bind(order.id, event.id, order.token, order.code, buyer.name, buyer.phone, buyer.email, amount, event.payment_provider, now, order.expires_at, JSON.stringify(guests)),
+      .bind(order.id, event.id, order.token, order.code, buyer.name, buyer.phone, buyer.email, amount, event.payment_provider, now, order.expires_at, JSON.stringify(guests), clientKey, ...limit.args),
   );
   for (const { tier, qty } of items) {
     stmts.push(
-      db().prepare(`INSERT INTO order_items (order_id,tier_id,qty,price_paise) VALUES (?,?,?,?)`).bind(order.id, tier.id, qty, tier.price_paise),
+      db().prepare(`INSERT INTO order_items (order_id,tier_id,qty,price_paise) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM orders WHERE id=?)`).bind(order.id, tier.id, qty, tier.price_paise, order.id),
     );
   }
   try {
     const res = await db().batch(stmts);
+    // No order row = the unpaid-seat limit stopped the whole batch; nothing was held.
+    if (!res[items.length].meta.changes) {
+      throw new HoldLimitError("You already have passes on hold that aren't paid or confirmed yet. Finish that booking first, or try again in a few minutes.");
+    }
     // An inactive tier matches 0 rows instead of throwing — treat as unavailable.
     for (let i = 0; i < items.length; i++) {
       if (!res[i].meta.changes) {
@@ -156,7 +190,7 @@ export async function createOrder(input: {
       }
     }
   } catch (e) {
-    if (e instanceof SoldOutError) throw e;
+    if (e instanceof SoldOutError || e instanceof HoldLimitError) throw e;
     if (String((e as Error)?.message || e).includes("CHECK constraint failed")) {
       throw new SoldOutError("Not enough passes left — someone just grabbed the last ones.");
     }
@@ -238,6 +272,24 @@ export async function rehold(orderId: string): Promise<boolean> {
   }
 }
 
+/**
+ * Paid too late and the seats are gone: keep the UTR on the expired order so the organiser
+ * can see who to refund. "Expired with a payment_ref" is what marks a late payment.
+ */
+export async function saveLatePayment(orderId: string, ref: string): Promise<boolean> {
+  const r = await db().prepare(`UPDATE orders SET payment_ref=? WHERE id=? AND status='expired'`).bind(ref, orderId).run();
+  return (r.meta.changes ?? 0) > 0;
+}
+
+/** Orders the organiser must act on: payment claims, plus late payments that need a refund. */
+export const NEEDS_ORGANISER = `(status='submitted' OR (status='expired' AND payment_ref IS NOT NULL))`;
+
+/** Organiser has refunded (or couldn't find) a late payment. Its seats were already released. */
+export async function closeLatePayment(orderId: string): Promise<boolean> {
+  const r = await db().prepare(`UPDATE orders SET status='cancelled' WHERE id=? AND status='expired' AND payment_ref IS NOT NULL`).bind(orderId).run();
+  return (r.meta.changes ?? 0) > 0;
+}
+
 /** Organiser rejects a payment claim (or a hold is abandoned): release seats, once. */
 export async function cancelOrder(orderId: string): Promise<boolean> {
   const res = await db().batch([
@@ -274,7 +326,7 @@ export async function eventStats(eventId: string) {
          (SELECT COUNT(*) FROM tickets WHERE event_id=?1 AND status='valid' AND checked_in_at IS NOT NULL) AS checked_in,
          (SELECT COALESCE(SUM(admits),0) FROM tickets WHERE event_id=?1 AND status='valid' AND checked_in_at IS NOT NULL) AS heads_in,
          (SELECT COALESCE(SUM(amount_paise),0) FROM orders WHERE event_id=?1 AND status='paid') AS revenue,
-         (SELECT COUNT(*) FROM orders WHERE event_id=?1 AND status='submitted') AS to_verify,
+         (SELECT COUNT(*) FROM orders WHERE event_id=?1 AND ${NEEDS_ORGANISER}) AS to_verify,
          (SELECT COUNT(*) FROM orders WHERE event_id=?1 AND status='pending') AS holding`,
     )
     .bind(eventId)
