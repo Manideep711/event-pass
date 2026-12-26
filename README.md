@@ -5,7 +5,7 @@ Premium dark design: near-black base, ivory type, champagne-gold accent, Instrum
 Organiser creates an event → shares one link → buyers pay by UPI → QR passes on WhatsApp → staff scan at the gate.
 
 **Stack:** vinext (Next.js App Router on Vite) · Cloudflare Workers · D1 · `cf` CLI with `cloudflare.config.ts`.
-**D1 database:** `eventpass-db` (`ef972287-7858-4850-a1bc-a4936a758e9b`) — already created in your account with migrations 0001 and 0002 applied.
+**D1 database:** `eventpass-db` (`dbd33262-e7b2-4e99-ae87-df4e9381cd24`) — created 26 Dec 2026 with migrations 0001 to 0003 applied.
 
 ## What's in it
 

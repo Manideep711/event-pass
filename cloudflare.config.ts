@@ -12,7 +12,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      DB: bindings.d1({ id: "ef972287-7858-4850-a1bc-a4936a758e9b", name: "eventpass-db" }),
+      DB: bindings.d1({ id: "dbd33262-e7b2-4e99-ae87-df4e9381cd24", name: "eventpass-db" }),
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
       SESSION_SECRET: bindings.secret(),
